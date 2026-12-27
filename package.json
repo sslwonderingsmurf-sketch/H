@@ -1,52 +1,15 @@
-const express = require('express');
-const cors = require('cors');
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-const sessions = new Map();
-
-// --- Cleanup automatique des sessions expir�es ---
-const SESSION_TTL = 10 * 60 * 1000; // 10 min
-setInterval(() => {
-  const now = Date.now();
-  for (const [id, s] of sessions) {
-    if (now - s.createdAt > SESSION_TTL) sessions.delete(id);
+{
+  "name": "mon-app",
+  "version": "1.0.0",
+  "description": "Serveur Express d�ploy� sur Render",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  },
+  "engines": {
+    "node": ">=18"
   }
-}, 60 * 1000);
-
-// --- Routes ---
-
-app.post('/api/submit', (req, res) => {
-  const id = Math.random().toString(36).slice(2);
-  sessions.set(id, { ...req.body, state: 'awaiting_code', createdAt: Date.now() });
-  res.json({ ok: true, id });
-});
-
-app.post('/api/code', (req, res) => {
-  const s = sessions.get(req.body.id);
-  if (!s) return res.status(404).json({ ok: false, error: 'session_not_found' });
-  s.state = 'done';
-  res.json({ ok: true });
-});
-
-app.get('/api/state/:id', (req, res) => {
-  const s = sessions.get(req.params.id);
-  res.json({ ok: !!s, state: s?.state ?? null, username: s?.username ?? null });
-});
-
-app.get('/api/live', (req, res) => {
-  res.json({ ok: true, users: 1234, activations: 567 });
-});
-
-// Health check Render
-app.get('/', (req, res) => {
-  res.json({ status: 'ok' });
-});
-
-// --- Listen (CORRIG�) ---
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`? Serveur d�marr� sur le port ${PORT}`);
-});
+}
